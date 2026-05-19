@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>本地阅读器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            overflow-x: hidden;
+        }
+        
+        /* 首页 */
+        .home-screen {
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #2c3e50;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #3498db;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .btn-secondary {
+            background: #95a5a6;
+        }
+        
+        /* 分类筛选 */
+        .category-filter {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        
+        .category-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            background: white;
+            color: #666;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+        
+        .category-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        
+        /* 书籍列表 */
+        .book-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        
+        .book-item {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .book-item:active {
+            transform: scale(0.95);
+        }
+        
+        .book-cover {
+            width: 100%;
+            aspect-ratio: 3/4;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .book-info {
+            padding: 10px;
+        }
+        
+        .book-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .book-author {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+        
+        .book-progress {
+            font-size: 11px;
+            color: #3498db;
+            margin-top: 4px;
+        }
+        
+        /* 阅读器 */
+        .reader-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #f5f5f5;
+            z-index: 1000;
+        }
+        
+        .reader-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .reader-title {
+            font-size: 16px;
+            font-weight: bold;
+            flex: 1;
+            text-align: center;
+        }
+        
+        .reader-content {
+            padding: 20px;
+            line-height: 1.8;
+            font-size: 16px;
+            overflow-y: auto;
+            height: calc(100vh - 120px);
+            background: #f5f5f5;
+        }
+        
+        .reader-content.night {
+            background: #1a1a1a;
+            color: #ccc;
+        }
+        
+        .reader-content.sepia {
+            background: #f4ecd8;
+            color: #5b4636;
+        }
+        
+        .reader-footer {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+        
+        .reader-footer button {
+            padding: 8px 16px;
+            border: none;
+            background: none;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        /* 设置面板 */
+        .settings-panel {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            z-index: 1001;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .settings-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .setting-item {
+            margin-bottom: 20px;
+        }
+        
+        .setting-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .font-size-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .font-size-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid #ddd;
+            background: white;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        .color-theme {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .theme-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+        
+        .theme-btn.active {
+            border-color: #3498db;
+        }
+        
+        .theme-white { background: #f5f5f5; }
+        .theme-sepia { background: #f4ecd8; }
+        .theme-night { background: #1a1a1a; }
+        
+        /* 导入弹窗 */
+        .import-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1002;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .import-content {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            width: 80%;
+            max-width: 400px;
+        }
+        
+        .import-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .file-input-wrapper {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .file-input-wrapper input {
+            display: none;
+        }
+        
+        .category-select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        /* PDF 阅读器 */
+        .pdf-viewer {
+            display: none;
+            width: 100%;
+            height: calc(100vh - 120px);
+            overflow-y: auto;
+            background: #333;
+        }
+        
+        .pdf-page {
+            margin: 10px auto;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- 首页 -->
+    <div class="home-screen" id="homeScreen">
+        <div class="header">
+            <h1>我的书架</h1>
+            <button class="btn" onclick="showImport()">+ 导入书籍</button>
+        </div>
+        
+        <div class="category-filter" id="categoryFilter">
+            <button class="category-btn active" data-category="all">全部</button>
+            <button class="category-btn" data-category="novel">小说</button>
+            <button class="category-btn" data-category="tech">技术</button>
+            <button class="category-btn" data-category="literature">文学</button>
+            <button class="category-btn" data-category="other">其他</button>
+        </div>
+        
+        <div class="book-list" id="bookList"></div>
+        
+        <div class="empty-state" id="emptyState">
+            <div class="empty-state-icon">📚</div>
+            <p>书架是空的</p>
+            <p style="font-size: 14px; margin-top: 10px;">点击右上角导入书籍</p>
+        </div>
+    </div>
+    
+    <!-- 阅读器 -->
+    <div class="reader-screen" id="readerScreen">
+        <div class="reader-header">
+            <button class="btn btn-secondary" onclick="closeReader()">返回</button>
+            <span class="reader-title" id="readerTitle">书籍标题</span>
+            <button class="btn" onclick="showSettings()">设置</button>
+        </div>
+        
+        <div class="reader-content" id="readerContent"></div>
+        <div class="pdf-viewer" id="pdfViewer"></div>
+        
+        <div class="reader-footer">
+            <button onclick="prevPage()">上一页</button>
+            <button onclick="showSettings()">设置</button>
+            <button onclick="nextPage()">下一页</button>
+        </div>
+    </div>
+    
+    <!-- 设置面板 -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-title">阅读设置</div>
+        
+        <div class="setting-item">
+            <div class="setting-label">字体大小</div>
+            <div class="font-size-control">
+                <button class="font-size-btn" onclick="changeFontSize(-2)">A-</button>
+                <span id="fontSizeValue">16px</span>
+                <button class="font-size-btn" onclick="changeFontSize(2)">A+</button>
+            </div>
+        </div>
+        
+        <div class="setting-item">
+            <div class="setting-label">背景主题</div>
+            <div class="color-theme">
+                <button class="theme-btn theme-white active" onclick="setTheme('white')"></button>
+                <button class="theme-btn theme-sepia" onclick="setTheme('sepia')"></button>
+                <button class="theme-btn theme-night" onclick="setTheme('night')"></button>
+            </div>
+        </div>
+        
+        <div class="setting-item">
+            <div class="setting-label">翻页模式</div>
+            <select class="category-select" id="pageMode" onchange="setPageMode(this.value)">
+                <option value="scroll">上下滚动</option>
+                <option value="page">左右翻页</option>
+            </select>
+        </div>
+        
+        <button class="btn" style="width: 100%; margin-top: 20px;" onclick="closeSettings()">完成</button>
+    </div>
+    
+    <!-- 导入弹窗 -->
+    <div class="import-modal" id="importModal">
+        <div class="import-content">
+            <div class="import-title">导入书籍</div>
+            
+            <div class="file-input-wrapper" onclick="document.getElementById('fileInput').click()">
+                <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx,.epub" onchange="handleFileSelect(event)">
+                <p>📁 点击选择文件</p>
+                <p style="font-size: 12px; color: #999; margin-top: 10px;">支持 TXT, PDF, EPUB, DOC</p>
+            </div>
+            
+            <select class="category-select" id="newBookCategory">
+                <option value="novel">小说</option>
+                <option value="tech">技术</option>
+                <option value="literature">文学</option>
+                <option value="other">其他</option>
+            </select>
+            
+            <button class="btn" style="width: 100%;" onclick="closeImport()">取消</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
